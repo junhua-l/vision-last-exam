@@ -1,0 +1,67 @@
+[
+  {
+    "model": "gpt-6.3-astra",
+    "reasoning_effort": "high",
+    "reward": 0,
+    "metrics": {
+      "next_correct": 904,
+      "first_correct": 906,
+      "turn_correct": 935,
+      "exact_cards": 876,
+      "exact_inventories": 13
+    },
+    "answer_sha256": "793f624127d1216975fa6ddc1d0a708708e38eb4b193e109b713d4f5ff70c8d6",
+    "input_manifest_sha256": "ea81cd48c6305495a1e71f93c7bc8eec57bae9e58e9b2e7b88518fb72d946a8b",
+    "first_tool_dispatch_utc": "2026-12-27T03:09:50+00:00",
+    "last_tool_dispatch_utc": "2026-12-27T03:23:14+00:00",
+    "dispatch_count": 69,
+    "diagnostic": {
+      "records": 936,
+      "errors": 60,
+      "correct": 876,
+      "fields": {
+        "next": 32,
+        "first": 30,
+        "turn": 1
+      },
+      "structural": true,
+      "inventories_with_errors": 23,
+      "class_labels_affected": 17
+    },
+    "network": "none",
+    "host_mounts": [],
+    "web_search": 0
+  },
+  {
+    "model": "gpt-6.1-sol",
+    "reasoning_effort": "high",
+    "reward": 0,
+    "metrics": {
+      "next_correct": 921,
+      "first_correct": 919,
+      "turn_correct": 936,
+      "exact_cards": 906,
+      "exact_inventories": 30
+    },
+    "answer_sha256": "ffcbdc764d0835df25b74b50d9fc977386f1b9dd910f0597a84b62e09d6d7add",
+    "input_manifest_sha256": "ea81cd48c6305495a1e71f93c7bc8eec57bae9e58e9b2e7b88518fb72d946a8b",
+    "first_tool_dispatch_utc": "2026-12-27T03:18:33+00:00",
+    "last_tool_dispatch_utc": "2026-12-27T04:32:52+00:00",
+    "dispatch_count": 212,
+    "diagnostic": {
+      "records": 936,
+      "errors": 30,
+      "correct": 906,
+      "fields": {
+        "first": 17,
+        "next": 15
+      },
+      "structural": true,
+      "inventories_with_errors": 6,
+      "class_labels_affected": 11
+    },
+    "network": "none",
+    "host_mounts": [],
+    "web_search": 0
+  }
+]

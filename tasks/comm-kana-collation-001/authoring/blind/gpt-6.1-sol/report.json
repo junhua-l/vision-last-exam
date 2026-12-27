@@ -1,0 +1,10 @@
+{
+  "reward": 0,
+  "metrics": {
+    "next_correct": 921,
+    "first_correct": 919,
+    "turn_correct": 936,
+    "exact_cards": 906,
+    "exact_inventories": 30
+  }
+}

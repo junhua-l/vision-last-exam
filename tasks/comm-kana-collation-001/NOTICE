@@ -1,0 +1,17 @@
+Source of character images and labels
+"KMNIST Dataset" (created by CODH), adapted from "Kuzushiji Dataset"
+(created by NIJL and others), doi:10.20676/00000341.
+T. Clanuwat, M. Bober-Irizar, A. Kitamoto, A. Lamb, K. Yamamoto, D. Ha.
+Deep Learning for Classical Japanese Literature (2018).
+https://arxiv.org/abs/1812.01718
+https://github.com/rois-codh/kmnist
+
+The Kuzushiji-49 data and the adapted plates, index cards and labels
+here are licensed under Creative Commons Attribution-ShareAlike 4.0
+International (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/
+
+The task contributors selected, rotated and tiled original, unrescaled character
+crops and constructed a new circular collation exercise. The cards and
+their order do not describe an actual historical manuscript. No
+endorsement by the source authors is implied.

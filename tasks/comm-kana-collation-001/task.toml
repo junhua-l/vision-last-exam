@@ -1,0 +1,38 @@
+schema_version = "1.4"
+artifacts = [{ source = "/workspace/answer.json", destination = "answer.json" }]
+
+[task]
+name = "vle/comm-kana-collation-001"
+version = "0.3.0"
+description = "Recover card orientations, handwritten kana classes and directed links in 36 shuffled circular indexes."
+keywords = ["vle", "vision", "multi-image", "handwriting"]
+
+[metadata]
+benchmark = "Vision's Last Exam (VLE)"
+domain = "D11 Human Communication"
+capability = "III. Super-Decoding"
+modality = "multi_image"
+source_platform = "CODH and NIJL"
+source_id = "Kuzushiji-49 / doi:10.20676/00000341"
+source_license = "CC-BY-SA-4.0"
+face_policy = "strict_zero_face"
+audio_removed = true
+image_count = 8
+image_resolution = "112x196 reference plates and 728x2016 excerpt grid"
+reward_rule = "All 936 rotations, 936 successors and 936 upright first character classes exact"
+
+[agent]
+timeout_sec = 5400
+
+[environment]
+build_timeout_sec = 900
+cpus = 2
+memory_mb = 6144
+storage_mb = 8192
+workdir = "/workspace"
+network_mode = "public"
+
+[verifier]
+timeout_sec = 120
+environment_mode = "shared"
+user = "root"

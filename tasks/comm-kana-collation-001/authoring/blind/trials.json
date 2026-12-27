@@ -63,5 +63,44 @@
     "network": "none",
     "host_mounts": [],
     "web_search": 0
+  },
+  {
+    "model": "gpt-6.3-astra",
+    "reasoning_effort": "xhigh",
+    "submission_dir": "gpt-6.3-astra-xhigh",
+    "tested_commit": "cbc9110f39d03c5ee291afbabd75f01eac96697d",
+    "reward": 0,
+    "metrics": {
+      "next_correct": 854,
+      "first_correct": 859,
+      "turn_correct": 934,
+      "exact_cards": 787,
+      "exact_inventories": 8
+    },
+    "answer_sha256": "c43e30ec8ecba2f003e0d0ec513ebfb4a8d3925acfc6260eec199cdbc51acd04",
+    "input_manifest_sha256": "ea81cd48c6305495a1e71f93c7bc8eec57bae9e58e9b2e7b88518fb72d946a8b",
+    "diagnostic": {
+      "records": 936,
+      "errors": 149,
+      "correct": 787,
+      "fields": {
+        "first": 77,
+        "next": 82,
+        "turn": 2
+      },
+      "structural": true,
+      "inventories_with_errors": 28,
+      "class_labels_affected": 30
+    },
+    "first_tool_dispatch_utc": "2026-12-27T15:15:26+00:00",
+    "last_tool_dispatch_utc": "2026-12-27T15:35:25+00:00",
+    "dispatch_count": 89,
+    "network": "none",
+    "host_mounts": [],
+    "web_search": 0,
+    "cpu_limit": 2,
+    "memory_bytes": 6442450944,
+    "time_limit_seconds": 5400,
+    "docker_image_id": "sha256:b27e5c9add9508bb7fa33416eb66cd51348ce7d4d34374f772c56cc4130fced3"
   }
 ]

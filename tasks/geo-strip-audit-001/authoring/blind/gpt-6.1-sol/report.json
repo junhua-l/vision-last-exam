@@ -1,0 +1,9 @@
+{
+  "reward": 0,
+  "metrics": {
+    "strip_pairs": 2000,
+    "oriented_pairs": 2000,
+    "class_ids": 1873,
+    "exact": 1873
+  }
+}

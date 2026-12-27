@@ -1,0 +1,38 @@
+schema_version = "1.4"
+artifacts = [{ source = "/workspace/answer.json", destination = "answer.json" }]
+
+[task]
+name = "vle/geo-strip-audit-001"
+version = "0.1.0"
+description = "Reassemble split satellite swaths and recover their land-cover labels using a reference atlas."
+keywords = ["vle", "vision", "multi-image", "earth-observation", "land-cover", "image-assembly"]
+
+[metadata]
+benchmark = "Vision's Last Exam (VLE)"
+domain = "D05 Civil & Earth Sciences"
+capability = "II. Hyper-Capacity"
+modality = "multi_image"
+source_platform = "Zenodo"
+source_id = "10.5281/zenodo.7711810 / EuroSAT_RGB.zip"
+source_license = "MIT"
+face_policy = "strict_zero_face"
+audio_removed = true
+image_count = 12
+image_resolution = "1280x640 reference atlases and 640x6400 split swath mosaics"
+reward_rule = "All 2000 east companions, scan directions and scene labels exact in west order"
+
+[agent]
+timeout_sec = 5400
+
+[environment]
+build_timeout_sec = 900
+cpus = 2
+memory_mb = 6144
+storage_mb = 8192
+workdir = "/workspace"
+network_mode = "public"
+
+[verifier]
+timeout_sec = 120
+environment_mode = "shared"
+user = "root"

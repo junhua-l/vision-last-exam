@@ -1,5 +1,7 @@
 # Blind trial records
 
+**Version 0.4.1.** [Fresh GPT-6.3 Astra xhigh trial](gpt-6.3-astra-xhigh-v2/README.md), reward 0 with 953/960 exact bins.
+
 The revised inventory has a [new input manifest](inputs.sha256). It changes 156 product images and keeps the guide pixels, instruction, key and verifier unchanged. See the [slot audit](../slot-audit.md).
 
 The first three [trial entries](trials.json) and the [rack 110 analysis](gpt-6.3-astra-xhigh/README.md) refer to [version 0.4.0](https://github.com/junhua-l/vision-last-exam/tree/8f7dbeec4ae0f081010968f198002aa417fb272d/tasks/ind-bin-swaps-001) and its [original input manifest](inputs-v0.4.0.sha256). Those submissions stay archived exactly as received.
@@ -13,7 +15,7 @@ Use Python 3 on Linux from the task root. Only the matching input manifest ident
 ```sh
 set -eu
 sha256sum -c authoring/blind/inputs.sha256
-for model in gpt-6.3-astra gpt-6.1-sol gpt-6.3-astra-xhigh
+for model in gpt-6.3-astra gpt-6.1-sol gpt-6.3-astra-xhigh gpt-6.3-astra-xhigh-v2
 do
   src="$PWD/authoring/blind/$model"
   log=$(mktemp -d)

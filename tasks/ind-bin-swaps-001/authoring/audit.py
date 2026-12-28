@@ -15,6 +15,10 @@ from invert import assign, classify, read
 CASES = [(90, 2), (94, 1), (65, 3), (98, 0), (191, 1), (206, 2), (227, 2)]
 
 
+# Additional diagnostics for the fresh trial, after fixing the revised images.
+MISSED = [(42, 1), (176, 1), (219, 1), (219, 2), (236, 0), (236, 1), (236, 3)]
+
+
 def features(images):
     """Three 14 x 14 maps. No oriented gradients or kernel ridge model."""
     x = images.reshape(-1, 28, 28).astype("f") / 255
@@ -105,10 +109,10 @@ def audit(source=None, extra=None):
                 "min gap",
                 round(margin.min(), 5),
                 "case gaps",
-                [round(float(margin[p]), 4) for p in CASES],
+                [round(float(margin[p]), 4) for p in CASES + MISSED],
             )
 
-    print("Cases in order", CASES)
+    print("Cases in order", CASES + MISSED)
     for j in (0, 3, 4):
         upper, lower = spans(refs[j])
         print("Guide row", j, "upper minus lower", (np.array(upper) - lower).tolist())
@@ -134,7 +138,7 @@ def audit(source=None, extra=None):
             "correct in majority",
             (count > 40).sum(),
             "case counts",
-            [int(count[p]) for p in CASES],
+            [int(count[p]) for p in CASES + MISSED],
         )
 
     # Vary only the second pre-gradient blur, leaving the submitted solver untouched.

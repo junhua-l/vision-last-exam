@@ -1,0 +1,10 @@
+{
+  "reward": 0,
+  "metrics": {
+    "category_correct": 957,
+    "slot_correct": 956,
+    "origin_correct": 955,
+    "exact_bins": 953,
+    "exact_racks": 236
+  }
+}

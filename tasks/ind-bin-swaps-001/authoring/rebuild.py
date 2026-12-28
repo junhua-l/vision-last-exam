@@ -7,7 +7,6 @@ import os
 import sys
 from pathlib import Path
 
-import cv2
 import numpy as np
 
 root = Path(__file__).resolve().parents[1]
@@ -59,6 +58,8 @@ def infer(raw):
 
 
 def tile(name, crops):
+    import cv2
+
     r, c = crops.shape[:2]
     file = assets / (name + ".png")
     assert cv2.imwrite(str(file), crops.transpose(0, 2, 1, 3).reshape(28 * r, 28 * c))

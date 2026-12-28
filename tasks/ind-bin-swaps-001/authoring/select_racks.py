@@ -1,5 +1,6 @@
 """Reproduce the rack selection. Supply a directory with all four IDX gzip files."""
 
+import csv
 import json
 import sys
 from itertools import permutations
@@ -73,10 +74,29 @@ def select(s, y):
     return result[:240]
 
 
+def previous(ids, labels):
+    """Undo the explicit substitutions, checking both labels and locations."""
+    before = ids.copy()
+    seen = set()
+    with (root / "authoring/replacements.csv").open() as f:
+        for row in csv.DictReader(f):
+            key = tuple(int(row[k]) for k in ("rack", "bin", "slot"))
+            old, new = int(row["old_test_id"]), int(row["new_test_id"])
+            assert key not in seen and before[key] == new and old != new
+            assert labels[old] == labels[new] == int(row["class"])
+            seen.add(key)
+            before[key] = old
+    assert len(seen) == 156
+    assert np.unique(before).size == np.unique(ids).size == ids.size
+    assert not np.isin(ids[ids != before], before).any()
+    return before
+
+
 if __name__ == "__main__":
     x, y, u, v = load(sys.argv[1])
     idx = np.where(np.isin(v, CODES))[0]
     s = np.zeros((3, len(v), 5))
     s[:, idx] = classify(x[atlas(y)], u[idx], CONFIGS)
-    assert select(s, v) == json.loads((root / "authoring/sources.json").read_text())
+    current = np.array(json.loads((root / "authoring/sources.json").read_text()))
+    assert select(s, v) == previous(current, v).tolist()
     print("Reproduced all racks.")

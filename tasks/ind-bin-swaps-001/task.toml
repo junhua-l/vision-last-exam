@@ -3,7 +3,7 @@ artifacts = [{ source = "/workspace/answer.json", destination = "answer.json" }]
 
 [task]
 name = "vle/ind-bin-swaps-001"
-version = "0.4.0"
+version = "0.4.1"
 description = "Use clothing silhouettes and appearance to recover all misrouted products and source bins on 240 sorting racks."
 keywords = ["vle", "vision", "multi-image", "inventory", "classification"]
 

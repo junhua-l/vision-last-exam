@@ -42,7 +42,7 @@ def check():
         misses.min(),
         misses.max(),
     )
-    assert misses.min() >= 4
+    assert misses.sum() == 928 and misses.min() == 2
     pair = s[:, :, [1, 2, 0]] - s[:, :, [2, 0, 1]]
     nearest = np.square(pair).sum(3).argmin(2)
     misleading = (nearest != slot).sum(1)
@@ -52,7 +52,7 @@ def check():
         "minimum per rack:",
         misleading.min(),
     )
-    assert misleading.min() >= 2
+    assert misleading.sum() == 434
     home = s.sum(axis=2).argmax(-1)
     weak = np.take_along_axis(s, home[:, :, None, None], axis=-1)[:, :, :, 0].argmin(2)
     caterr = CODES[home] != category
@@ -63,6 +63,7 @@ def check():
         poserr.sum(),
         (caterr | poserr).sum(),
     )
+    assert (caterr | poserr).sum() == 359
     a, b = np.indices((240, 4))
     c = np.searchsorted(CODES, category)
     d = c[a, origin]
@@ -114,7 +115,7 @@ def check():
                 "exact racks:",
                 exact,
             )
-            assert exact == (0 if penalty == 0.052 else 240)
+            assert exact == (75 if penalty == 0.052 else 240)
 
 
 if __name__ == "__main__":

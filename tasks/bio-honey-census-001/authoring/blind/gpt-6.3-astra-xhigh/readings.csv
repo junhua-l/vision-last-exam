@@ -1,0 +1,5 @@
+site,reading,gallery_candidates,expected_sheet,submitted_sheet_after_true_permutation,compatible_with_reading,outside_camera_bin,outside_filing_bin,field_exceeds_peak
+61,beak,17,17,12,False,False,False,False
+68,seam,12 17,12,17,True,False,False,False
+109,seam,12 17,12,17,True,False,False,False
+266,beak,17,17,12,False,False,False,False

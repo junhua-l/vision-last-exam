@@ -1,0 +1,22 @@
+site,reading,gallery_candidates,expected_sheet,submitted_sheet_after_true_permutation,compatible_with_reading,outside_camera_bin,outside_filing_bin,field_exceeds_peak
+3,band,11 12,11,12,True,False,False,False
+15,clover,13,13,17,False,False,False,False
+32,band,11 12,11,15,False,False,False,False
+72,band,11 12,11,13,False,False,False,False
+106,lobes,13 14,13,11,False,False,False,False
+185,seam,12 17,12,17,True,False,False,False
+197,beak,17,17,13,False,False,False,False
+232,seam,12 17,17,13,False,False,False,False
+252,halo,12,12,15,False,False,False,False
+266,beak,17,17,12,False,False,False,False
+267,clover,13,13,11,False,False,False,False
+322,plates,14 15,15,13,False,False,False,False
+328,plates,14 15,15,12,False,False,False,False
+336,lobes,13 14,13,17,False,False,False,False
+350,beak,17,17,12,False,False,False,False
+352,clover,13,13,17,False,False,False,False
+365,halo,12,12,13,False,False,False,False
+366,halo,12,12,13,False,False,False,False
+391,round,13,13,12,False,False,False,False
+441,seam,12 17,12,13,False,False,False,False
+451,clover,13,13,11,False,False,False,False

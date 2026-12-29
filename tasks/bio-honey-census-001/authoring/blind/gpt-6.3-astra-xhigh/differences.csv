@@ -1,0 +1,5 @@
+site,field,x,y,expected_row,submitted_row,expected_sheet,submitted_sheet,expected_category,submitted_category,reading,source_split,source_image,annotation
+61,37,722,512,12,3,17,12,Paliurus,Cercis,beak,val,34,40
+68,41,698,723,3,12,12,17,Cercis,Paliurus,seam,val,8,8
+109,71,238,461,3,12,12,17,Cercis,Paliurus,seam,val,7,7
+266,171,183,370,12,3,17,12,Paliurus,Cercis,beak,train,954,1293

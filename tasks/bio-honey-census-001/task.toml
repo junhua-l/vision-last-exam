@@ -1,0 +1,38 @@
+schema_version = "1.4"
+artifacts = [{ source = "/workspace/answer.json", destination = "answer.json" }]
+
+[task]
+name = "vle/bio-honey-census-001"
+version = "0.4.0"
+description = "Restore a pollen survey across 341 honey microscope fields by coupling grain morphology and anonymous position and contact-sheet marginals."
+keywords = ["vle", "vision", "multi-image", "melissopalynology", "microscopy", "census"]
+
+[metadata]
+benchmark = "Vision's Last Exam (VLE)"
+domain = "D03 Life Sciences & Agri-Food"
+capability = "II. Hyper-Capacity"
+modality = "multi_image"
+source_platform = "Zenodo"
+source_id = "10.5281/zenodo.10017809, SmartBeeKeep, pollen grains in honey"
+source_license = "CC-BY-4.0"
+face_policy = "strict_zero_face"
+audio_removed = true
+image_count = 358
+image_resolution = "341 survey fields at 1280x1024 and 17 calibration sheets at 1440x960"
+reward_rule = "All 489 site assignments must match the independent expert categories under the hidden ledger permutation exactly."
+
+[agent]
+timeout_sec = 5400
+
+[environment]
+build_timeout_sec = 900
+cpus = 2
+memory_mb = 6144
+storage_mb = 8192
+workdir = "/workspace"
+network_mode = "public"
+
+[verifier]
+timeout_sec = 120
+environment_mode = "shared"
+user = "root"

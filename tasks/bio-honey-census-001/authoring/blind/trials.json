@@ -1,0 +1,50 @@
+[
+  {
+    "model": "gpt-6.3-astra",
+    "reasoning_effort": "xhigh",
+    "reward": 0,
+    "input_manifest_sha256": "28579fb58f8b7e3ddd9d3a7fdcabc605ca4e5471cbf287e33192fc980478a8a1",
+    "grading_manifest_sha256": "1b86bb3f165fb19070f49c787a2e6f1d71a16aec0fc312187234cb735917a7de",
+    "answer_sha256": "5cca01da6847a9d9f26c41c8f1f77aed44ff49d82ad6a7b0571edd8ccba35613",
+    "first_tool_dispatch_utc": "2026-12-29T08:22:50+00:00",
+    "last_tool_dispatch_utc": "2026-12-29T08:36:34+00:00",
+    "tool_dispatch_count": 181,
+    "network": "none",
+    "host_mounts": [],
+    "web_search": 0,
+    "requested_cpus": 2,
+    "requested_memory_mib": 6144,
+    "timeout_sec": 5400,
+    "versions": [
+      "3.11.18",
+      "4.12.0",
+      "2.2.6",
+      "1.15.3",
+      "11.3.0"
+    ]
+  },
+  {
+    "model": "gpt-6.1-sol",
+    "reasoning_effort": "high",
+    "reward": 0,
+    "input_manifest_sha256": "28579fb58f8b7e3ddd9d3a7fdcabc605ca4e5471cbf287e33192fc980478a8a1",
+    "grading_manifest_sha256": "1b86bb3f165fb19070f49c787a2e6f1d71a16aec0fc312187234cb735917a7de",
+    "answer_sha256": "a146c0208a151cd1f704713de989f9163bcf3eb49586b129a72f85cbae2d5a1f",
+    "first_tool_dispatch_utc": "2026-12-29T08:37:16+00:00",
+    "last_tool_dispatch_utc": "2026-12-29T09:29:03+00:00",
+    "tool_dispatch_count": 117,
+    "network": "none",
+    "host_mounts": [],
+    "web_search": 0,
+    "requested_cpus": 2,
+    "requested_memory_mib": 6144,
+    "timeout_sec": 5400,
+    "versions": [
+      "3.11.18",
+      "4.12.0",
+      "2.2.6",
+      "1.15.3",
+      "11.3.0"
+    ]
+  }
+]

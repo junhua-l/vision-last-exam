@@ -1,0 +1,342 @@
+# One line per field. Read from left to right in site order.
+01 nick
+02 ochre
+03 band
+04 needle
+05 oval giant
+06 lobes
+07 chambers
+08 giant
+09 plates
+10 plates
+11 ochre ochre fine
+12 clover ochre
+13 clover ochre
+14 fine
+15 chambers
+16 soft
+17 beads plates
+18 satin
+19 oval
+20 fine
+21 needle
+22 nick
+23 lobes lobes beads
+24 band
+25 chambers
+26 oval oval oval oval oval
+27 beak
+28 wedge
+29 oval
+30 shield beads
+31 oval oval oval oval oval
+32 soft shield
+33 chambers
+34 oval oval oval oval oval oval oval
+35 wedge
+36 pore
+37 beak
+38 shield rays
+39 wedge haze
+40 plates plates
+41 seam
+42 lobes
+43 seam arches
+44 band
+45 clover
+46 pore
+47 broad
+48 clover
+49 pore
+50 oval oval oval oval oval oval oval
+51 seam beads
+52 needle
+53 giant
+54 chambers chambers
+55 rays lobes
+56 shield
+57 band
+58 seam
+59 wedge
+60 pore
+61 band
+62 nick beads
+63 beak
+64 nick
+65 needle
+66 ochre
+67 broad
+68 lobes
+69 needle
+70 giant
+71 seam
+72 wedge
+73 giant
+74 beads soft chambers
+75 oval oval crease chambers oval oval oval oval oval oval chambers
+76 fine
+77 shield
+78 fine
+79 oval oval oval oval
+80 crease chambers
+81 oval chambers oval oval oval oval chambers oval chambers oval oval
+82 oval oval oval oval oval
+83 fine
+84 pore
+85 plates
+86 plates
+87 wedge
+88 plates
+89 oval oval
+90 wedge
+91 broad
+92 rim
+93 seam
+94 lobes
+95 arches arches seam
+96 beads
+97 ochre
+98 spokes
+99 giant
+100 wedge
+101 lobes
+102 rim
+103 oval oval
+104 oval oval oval
+105 pore
+106 giant
+107 spokes
+108 soft
+109 plates
+110 lobes
+111 seam
+112 rays
+113 seam seam
+114 giant
+115 spokes
+116 ochre
+117 oval oval
+118 ochre
+119 wedge wedge
+120 beak
+121 needle needle
+122 pore
+123 plates
+124 oval oval oval oval
+125 pore
+126 pore
+127 rim
+128 beads
+129 oval
+130 pearls
+131 needle
+132 wedge wedge
+133 beads beads
+134 spokes
+135 ochre
+136 oval oval oval oval oval
+137 giant
+138 spokes
+139 plates plates
+140 plates
+141 wedge
+142 giant
+143 soft
+144 seam
+145 pore
+146 halo
+147 beads
+148 lobes rays lobes
+149 needle
+150 rays
+151 seam seam
+152 seam
+153 needle needle
+154 needle needle
+155 needle
+156 pore
+157 seam seam
+158 halo
+159 halo halo
+160 soft
+161 ochre
+162 shield
+163 giant
+164 wedge
+165 rim
+166 spokes
+167 plates
+168 soft
+169 pore
+170 plates
+171 beak
+172 clover
+173 needle
+174 pore
+175 plates
+176 nick
+177 pore
+178 wedge wedge
+179 lobes
+180 giant
+181 ochre
+182 spokes
+183 lobes rays
+184 pore
+185 seam
+186 needle
+187 oval oval oval oval oval oval
+188 plates
+189 seam seam
+190 fine
+191 shield
+192 pore
+193 lobes
+194 rim
+195 lobes
+196 pore
+197 soft
+198 fine
+199 nick
+200 arches arches
+201 needle
+202 wedge
+203 needle needle
+204 beads beads
+205 seam
+206 wedge
+207 needle
+208 beak
+209 soft
+210 oval
+211 oval
+212 giant
+213 plates
+214 lobes
+215 ochre
+216 plates
+217 plates
+218 halo
+219 shield
+220 beak
+221 scarlet
+222 plates
+223 shield
+224 needle
+225 rays
+226 pore
+227 rim
+228 lobes
+229 seam
+230 lobes
+231 fine
+232 oval oval oval oval oval oval oval
+233 needle
+234 plates
+235 beads
+236 needle
+237 spokes
+238 beak
+239 soft
+240 clover
+241 needle
+242 pore
+243 fine
+244 pore
+245 beads
+246 plates
+247 ochre
+248 ochre ochre
+249 chambers chambers
+250 seam
+251 halo halo
+252 soft soft
+253 giant
+254 pore
+255 oval oval
+256 oval
+257 oval oval oval
+258 needle needle
+259 seam seam
+260 soft soft
+261 beak
+262 wedge
+263 ochre
+264 soft
+265 lobes lobes
+266 wedge wedge
+267 round
+268 plates
+269 lobes scarlet
+270 broad
+271 spokes
+272 pore
+273 wedge
+274 giant
+275 wedge
+276 scarlet
+277 giant
+278 seam seam
+279 lobes lobes plates plates
+280 lobes
+281 seam seam
+282 lobes
+283 halo
+284 shield
+285 oval
+286 lobes
+287 fine
+288 beads
+289 beads beads
+290 fine
+291 chambers
+292 giant
+293 clover
+294 pore pore
+295 oval
+296 fans
+297 seam
+298 broad broad
+299 spokes
+300 soft
+301 plates
+302 soft
+303 lobes
+304 plates
+305 seam seam seam
+306 seam
+307 rim
+308 oval oval oval oval
+309 chambers chambers chambers
+310 pore
+311 clover
+312 needle
+313 beak beak
+314 spokes
+315 scarlet
+316 oval oval oval
+317 spokes spokes
+318 halo
+319 seam
+320 fine
+321 lobes
+322 lobes
+323 plates
+324 wedge
+325 shield
+326 pore
+327 seam soft
+328 pore
+329 soft
+330 plates
+331 needle
+332 giant
+333 fine
+334 halo halo
+335 shield soft
+336 plates
+337 pore
+338 chambers chambers
+339 needle
+340 needle
+341 fine

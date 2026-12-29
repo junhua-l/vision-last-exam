@@ -1,202 +1,131 @@
-"""Measure apparent displacement at several supports and solve the packing LP."""
+"""Restore the specimen register from the public workspace alone."""
 
-from pathlib import Path
-import os
 import json
-import cv2
+from pathlib import Path
+
 import numpy as np
+from measure import survey
 from scipy.optimize import linprog
-from scipy.sparse import coo_matrix, vstack, hstack
+from scipy.sparse import coo_matrix
 
-cv2.setNumThreads(1)
-BASE = Path(os.getenv("VLE_WORKSPACE_DIR", "/workspace"))
-ACTIVE = [i for i in range(13) if i not in (1, 9)]
-
-
-def read(tag, count):
-    return [cv2.imread(str(BASE / f"{tag}{i:03d}.jpg"), 0) for i in range(1, count + 1)]
+LEFT, RIGHT = np.triu_indices(180, 1)
+ROWS = np.arange(90)
+ACTIVE = np.array([k for k in range(13) if k not in (1, 9)])
 
 
-def sample(im, center, n):
-    return cv2.getRectSubPix(im, (n, n), tuple(center.astype("float32"))).astype(
-        "float32"
-    )
+def register(points):
+    z = points[..., 0] + 1j * points[..., 1]
+    return 480 * (z - z[:, 1:2]) / (z[:, 9:10] - z[:, 1:2])
 
 
-def patch(im, center, n):
-    tile = sample(im, center, n)
-    return (tile - tile.mean()) / (tile.std() + 0.1)
+def morphology(points, scale_width=0.02, shape_width=10.0):
+    """Compare all-junction fits separately from the surveyor's two-point pose."""
+    z = points[..., 0] + 1j * points[..., 1]
+    centered = z - z.mean(axis=1, keepdims=True)
+    size = np.linalg.norm(centered, axis=1)
+    template = register(points).mean(0)
+    angle = np.angle(centered @ (template - template.mean()).conj())
+    aligned = centered * (np.exp(-1j * angle) * size.mean() / size)[:, None]
+    shape_gap = abs(aligned[LEFT] - aligned[RIGHT])
+    size_gap = (size[LEFT] - size[RIGHT]) / size.mean()
+    shape = np.log1p((shape_gap / shape_width) ** 2).sum(axis=1)
+    scale = np.log1p((size_gap / scale_width) ** 2)
+    return shape, scale
 
 
-FIXED = (0, 2, 3, 5, 12)
+def discrepancies(positions, records):
+    """Compare the two channels in registered pixels, one landmark at a time."""
+    distances = np.asarray(records["differences"])
+    midpoints = np.asarray(records["midpoints"])
+    asymmetry = np.zeros((len(ROWS), len(LEFT)))
+    symmetric = np.zeros_like(asymmetry)
+    for k in ACTIVE:
+        a, b = positions[LEFT, k], positions[RIGHT, k]
+        err = abs(a - b) - distances[:, k, None]
+        asymmetry += np.log1p((err / 4) ** 2)
+        mean = (a + b) / 2
+        for axis, obs in enumerate([mean.real, mean.imag]):
+            err = obs - midpoints[:, k, axis, None]
+            symmetric += np.log1p((err / 4) ** 2)
+    return asymmetry, symmetric
 
 
-def locate(images, refs, points, width, use_transcript=True):
-
-    # Estimate each interior target with the same three supports.
-    result = np.empty((len(images), len(ACTIVE), 2))
-    for col, k in enumerate(ACTIVE):
-        if k in FIXED:
-            result[:, col] = 0
-            continue
-        center = points[:, k].mean(axis=0)
-        ref = np.mean([patch(im, p[k], width) for im, p in zip(refs, points)], axis=0)
-        radius = 45
-        y, x = np.mgrid[-radius : radius + 1, -radius : radius + 1]
-        prior = 0.31 * (y * y + x * x) / radius**2
-        for j, im in enumerate(images):
-            tile = sample(im, center, width + 2 * radius)
-            response = cv2.matchTemplate(tile, ref, cv2.TM_CCOEFF_NORMED)
-            v, u = np.unravel_index((response - prior).argmax(), response.shape)
-            result[j, col] = [u - radius, v - radius]
-    if use_transcript:
-        words = json.loads(Path(__file__).with_name("readings.json").read_text())
-        for i, row in enumerate(words):
-            for number, x, y in row:
-                result[i, ACTIVE.index(number - 1)] = [x, y]
-    return result
-
-
-def discrepancy(q, records):
-    # A constant reference bias cancels in the signed within-individual
-    # displacement. Robust tails limit the effect of a bad vein localization.
-    n, m = len(records), len(q)
-    d = np.zeros((n, m, m))
-    for column, k in enumerate(ACTIVE):
-        delta = q[:, None, column] - q[None, :, column]
-        distance = np.hypot(delta[:, :, 0], delta[:, :, 1])
-        residual = distance[None] - records[:, None, None, k]
-        d += np.log1p(residual**2 / (16 + 1 / 12))
-    # Symmetry under exchange. Include one column per unordered pair.
-    d[:, *np.tril_indices(m)] = np.inf
-    return d
-
-
-def incidence(choices):
-    n, m, _ = choices.shape
-    triples = np.stack(np.where(choices), axis=1)
-    a = len(triples)
-    rows = triples + [0, n, n]
-    mat = coo_matrix(
-        (np.ones(3 * a), (rows.ravel(), np.arange(a).repeat(3))), shape=(n + m, a)
-    )
-    return triples, mat.tocsr()
-
-
-def residual(cost, dual):
-    n = len(cost)
-    return cost - dual[:n, None, None] - dual[None, n:, None] - dual[None, None, n:]
+def price(cost):
+    """Solve a restricted LP and check the dual against every omitted triple."""
+    # Subtract row and photo offsets. Every valid solution uses all of them.
+    base = cost.min(axis=1)
+    flat = cost - base[:, None]
+    best = flat.min(axis=0)
+    offsets = np.full(180, np.inf)
+    np.minimum.at(offsets, LEFT, best / 2)
+    np.minimum.at(offsets, RIGHT, best / 2)
+    flat -= offsets[LEFT] + offsets[RIGHT]
+    reduced = flat
+    pool = np.zeros_like(flat, dtype=bool)
+    for _ in range(40):
+        # Admit cheap alternatives both per record and per photograph.
+        pool[ROWS[:, None], reduced.argpartition(25, axis=1)[:, :25]] = True
+        ranks = np.full((180, 180), np.inf)
+        ranks[LEFT, RIGHT] = ranks[RIGHT, LEFT] = reduced.min(axis=0)
+        a = np.arange(180)[:, None]
+        b = ranks.argpartition(18, axis=1)[:, :18]
+        l, r = np.minimum(a, b), np.maximum(a, b)
+        edge = l * (359 - l) // 2 + r - l - 1
+        pool[reduced.argmin(axis=0)[edge], edge] = True
+        row, col = np.where(pool)
+        vertices = np.r_[row, 90 + LEFT[col], 90 + RIGHT[col]]
+        matrix = coo_matrix(
+            (np.ones(vertices.size), (vertices, np.tile(np.arange(len(row)), 3))),
+            shape=(270, len(row)),
+        ).tocsc()
+        lp = linprog(flat[pool], A_eq=matrix, b_eq=np.ones(270), method="highs-ds")
+        if not lp.success:
+            raise RuntimeError(lp.message)
+        y = lp.eqlin.marginals
+        reduced = flat - y[:90, None] - (y[90 + LEFT] + y[90 + RIGHT])
+        if reduced.min() >= -1e-7:
+            # Reprice in the original units. Minimize over all pairs on
+            # each row to remove any negative slack from roundoff.
+            photos = offsets + y[90:]
+            rows = (cost - (photos[LEFT] + photos[RIGHT])).min(axis=1)
+            return row, col, lp.x, rows, photos
+    raise RuntimeError("No global LP bound")
 
 
 def solve(cost):
-    # Each column covers a record and two distinct photos, in numeric order.
-    n, m, _ = cost.shape
-    pool = np.zeros_like(cost, bool)
-    for axis, count in [(0, 80), (1, 30), (2, 30)]:
-        block = cost.swapaxes(0, axis)
-        flat = block.reshape(len(block), -1)
-        idx = flat.argpartition(count, axis=1)[:, :count]
-        v, w = np.unravel_index(idx, block.shape[1:])
-        pool.swapaxes(0, axis)[np.arange(len(block))[:, None], v, w] = True
-    pool &= np.isfinite(cost)
-    for iteration in range(5):
-        triples, A = incidence(pool)
-        res = linprog(cost[pool], A_eq=A, b_eq=np.ones(n + m), method="highs-ds")
-        assert res.success, res.message
-        reduced = residual(cost, res.eqlin.marginals)
-        if reduced.min() >= -1e-7:
-            break
-        pool |= reduced < -1e-7
-    assert np.max(abs(res.x - np.rint(res.x))) < 1e-6
-    t = triples[res.x > 0.5]
-    assert np.array_equal(t[:, 0], np.arange(n))
-    assert np.array_equal(np.sort(t[:, 1:].ravel()), np.arange(m))
-    return t, pool
+    row, col, x, _, _ = price(cost)
+    if np.max(np.abs(np.rint(x) - x)) > 1e-6:
+        raise ValueError("Fractional relaxation")
+    choice = col[x > 0.5]
+    assert np.array_equal(row[x > 0.5], ROWS)
+    assert np.array_equal(np.sort(np.r_[LEFT[choice], RIGHT[choice]]), np.arange(180))
+    return choice
 
 
-def certificate(cost, chosen, pool):
-    # Construct a strict lower bound for *every* competing triple. A
-    # solution using a different triple then has strictly larger total cost.
-    n, m, _ = cost.shape
-    selected = tuple(chosen.T)
-    pool[selected] = False
-    active = np.zeros_like(pool)
-    active[selected] = True
-    _, eq = incidence(active)
-    eq = hstack([eq.T, np.zeros((n, 1))])
-    for iteration in range(80):
-        _, A = incidence(pool)
-        le = hstack([A.T, np.ones((A.shape[1], 1))])
-        lp = linprog(
-            np.r_[np.zeros(n + m), -1],
-            A_ub=le,
-            b_ub=cost[pool],
-            A_eq=eq,
-            b_eq=cost[selected],
-            bounds=[(None, None)] * (n + m) + [(0, 1)],
-        )
-        assert lp.success, lp.message
-        rc = residual(cost, lp.x[:-1])
-        assert abs(rc[selected]).max() < 1e-6
-        rc[selected] = np.inf
-        if rc.min() > 1e-6:
-            print(
-                "Minimum unused reduced cost", rc.min(), "total", cost[selected].sum()
-            )
-            return
-        pool |= rc < lp.x[-1] - 1.0e-7
-    raise RuntimeError("uncertified assignment")
-
-
-def transform(ab):
-    a, b = ab
-    dx, dy = b - a
-    r = np.array([[dx, dy], [-dy, dx]]) * 480 / (dx * dx + dy * dy)
-    return np.c_[r, [510, 100] - r @ a]
-
-
-def align(photos, anchors):
-    for i, im in enumerate(photos):
-        photos[i] = cv2.warpAffine(
-            im,
-            transform(anchors[i]),
-            (1088, 480),
-            flags=cv2.INTER_CUBIC,
-            borderValue=255,
-        )
-    return photos
-
-
-def register(markers, n, a=None):
-    # Two pose readings per survey frame. Their reported displacements are zero.
-    if a is None:
-        a = np.array(json.loads(Path(__file__).with_name("anchors.json").read_text()))
-    ab = markers[:, [1, 9]]
-    refs = align(read("ref", len(ab)), ab)
-    poses = np.array([transform(p) for p in ab])
-    landmarks = np.einsum(
-        "ijk,ilk->ilj",
-        poses,
-        np.concatenate([markers, np.ones((*markers.shape[:2], 1))], axis=2),
-    )
-    return refs, align(read("w", n), a), landmarks
+def certify(cost, choice, bonus=0.01):
+    """Charge each chosen triple extra, then lower-bound all alternatives."""
+    raised = cost.copy()
+    raised[ROWS, choice] += bonus
+    _, _, _, rows, photos = price(raised)
+    # Every different assignment contains at most 89 of the charged triples.
+    lower = rows.sum() + photos.sum() - 89 * bonus
+    optimum = cost[ROWS, choice].sum()
+    margin = lower - optimum
+    assert margin > 1e-6, (optimum, lower)
+    print(f"Total cost {optimum:.8f}, lower bound for alternatives {lower:.8f}")
+    return rows, photos
 
 
 def main():
-    book = json.loads((BASE / "records.json").read_text())
-    markers = np.array(book["calibration"])
-    delta = np.array(book["differences"])
-    refs, images, markers = register(markers, 2 * len(delta))
-    scores = []
-    for size in (49, 75, 99):
-        q = locate(images, refs, markers, size)
-        scores.append(discrepancy(q, delta))
-    cost = np.mean(scores, axis=0)
-    choice, pool = solve(cost)
-    certificate(cost, choice, pool)
-    (BASE / "answer.json").write_text(
-        json.dumps({"pairs": (choice[:, 1:] + 1).tolist()}) + "\n"
-    )
+    records = json.loads(Path("records.json").read_text())
+    points = survey(records["calibration"])
+    radial, midpoint = discrepancies(register(points), records)
+    shape, scale = morphology(points)
+    cost = radial + midpoint + 1.5 * (shape + scale)
+    choice = solve(cost)
+    certify(cost, choice)
+    pairs = np.column_stack([LEFT[choice] + 1, RIGHT[choice] + 1])
+    Path("answer.json").write_text(json.dumps({"pairs": pairs.tolist()}) + "\n")
 
 
 if __name__ == "__main__":

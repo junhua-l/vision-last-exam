@@ -1,65 +1,29 @@
-# Independent blind evaluations
+# Blind evaluation of the mean-shape revision
 
-Each model started in a fresh context. Its only task inputs were the prompt and public assets, checked against the input manifest inside a separate Docker container with no network or host mounts. Both agents had shell, Python, image inspection and up to 90 minutes. Web search was disabled. Each provided a single final submission and received no grading feedback. The host copied and graded each file without edits. Both saved answers reproduced their reports byte for byte on replay.
+A fresh GPT-6.3 Astra xhigh agent received only the current prompt, 208 JPEGs and `records.json` in a Docker workspace with no network or host mounts. The files were hashed inside the container and compared with the [input manifest](inputs.sha256). The solver had shell, Python and image inspection, with web search disabled, a 90-minute limit and no access to the worked solution, source files or grading feedback. The host copied its final answer unchanged and replayed it with the [same verifier](grading.sha256).
 
-Docker requested two CPUs and 6 GiB per trial. The command wrapper also set two-CPU affinity and a 6 GiB address-space limit per process. The nested Docker runtime did not establish an independent aggregate memory bound. [Run metadata](trials.json) records the first and last command dispatch, the two file manifests, answer digests and software versions in Python, OpenCV, NumPy, SciPy and Pillow order.
+Docker requested two CPUs and 6 GiB. The wrapper also set two-CPU affinity and a 6 GiB address-space limit per process. The nested Docker runtime did not establish a separate aggregate memory bound. [Trial metadata](trials.json) gives the command dispatch interval, file digests and software versions in Python, OpenCV, NumPy, SciPy and Pillow order.
 
-## Replay both answers
+## Result
 
-Run in this task directory with the environment dependencies installed.
+**GPT-6.3 Astra xhigh scored 1** on this revision. It submitted 90 correct unordered pairs, placing all 180 photographs on their original records. The [answer](gpt-6.3-astra-xhigh/answer.json) reproduced the saved [report](gpt-6.3-astra-xhigh/report.json) byte for byte. [Row-by-row comparison](gpt-6.3-astra-xhigh/differences.csv) uses one-based IDs. The last two columns count distances and midpoint sites that do not reproduce the filed values when the investigator's source coordinates for the proposed photos are used after submission. Both counts are zero throughout.
 
-```sh
+The agent reported matching vein landmarks against calibration images, modeling registration uncertainty and optimizing jointly. It identified records 22 and 90 as its closest competition. Both were assigned correctly. Under the separate reference score, exchanging these intact specimens increases total cost by 9.82, comprising 4.38 from distances and 5.44 from midpoints. The morphology term is unchanged by reordering intact pairs. These are costs from the reference solver. The blind agent did not supply a numeric confidence.
+
+**Why retain a solved task?** A single-template version with the same joint optimizer recovers 60/90. Even with the full reader, independent minima cover just 159 distinct photographs. For record 83 the independent minimum uses w056 and w163. The source pair w056 and w178 ranks 556th by local cost. The visual problem includes faint anatomical structures, shared errors introduced by pose estimation and competition for individual photographs across records. The successful trial is evidence of recoverability. One trial cannot establish a failure rate.
+
+## Replay
+
+From the task root with the task dependencies installed, run the following commands.
+
+```bash
 set -eu
-sha256sum -c authoring/blind/inputs.sha256
-sha256sum -c authoring/blind/grading.sha256
-for run in authoring/blind/gpt-*; do
-  work=$(mktemp -d)
-  cp "$run/answer.json" "$work/"
-  VLE_WORKSPACE_DIR="$work" VLE_LOG_DIR="$work" bash tests/test.sh
-  cmp "$run/report.json" "$work/report.json"
-done
+sha256sum --quiet -c authoring/blind/{inputs,grading}.sha256
+run=authoring/blind/gpt-6.3-astra-xhigh
+work=$(mktemp -d)
+cp "$run/answer.json" "$work/"
+VLE_WORKSPACE_DIR="$work" VLE_LOG_DIR="$work" bash tests/test.sh
+cmp "$run/report.json" "$work/report.json"
 ```
 
-## Results on the distance-only version
-
-The grader accepts either order within each pair. Both answers contain 90 pairs using each of the 180 image numbers once. Both received reward 0. The table partitions all records by the original specimen of each submitted photograph.
-
-| Outcome | Astra xhigh | Sol high |
-|---|---:|---:|
-| Correct record and pair | 61 | 18 |
-| Pair intact, wrong record | 23 | 13 |
-| One correct photograph | 1 | 2 |
-| Two different individuals, neither belongs to this record | 5 | 57 |
-| Total records | 90 | 90 |
-
-All point numbers and record numbers below are one-based. Distances are measured in registered pixels, with landmark 2 at the origin and 10 at (480, 0). The two anchor distances are always zero. A mismatch means that the new distance computed on the **deposited source coordinates** of the proposed photographs rounds to a different integer from the public record. The verifier scores only identity.
-
-### Astra
-
-GPT-6.3 Astra xhigh reported using calibrated point matching, outlines, vein appearance and joint optimization. The submitted register has **61/90** correct records and 123/180 photos on the correct record. Of the 29 incorrect records, 23 received a complete pair belonging to another specimen. One retained a single correct photo, and five used two unrelated photos from other records. Ignoring record identity would raise the count to **84/90** intact pairs. This shows how much of the error comes from linking the photos to the measurements.
-
-* **Record 77.** Astra used w023 and w080, the two wings of individual 002-M-09 from record 66. The source is individual 003-M-06, w120 and w065. Follow the terminal vein to the outer margin at point 1. In the registered views of w120 and w065 the ends lie on opposite sides of the reference line, at x = −386.08 and −413.92. Their distance is 27.86, rounding to the filed value 28. Both submitted ends lie near the line, giving 4.94. All eleven non-anchor distances disagree after rounding.
-* **Record 29.** Here w042 and w130 come from two different specimens in records 14 and 79. The source pair is w114 and w030. At point 3, trace the lower edge of the thickened patch to the thinner vein. The measured separation is 12.24 for the original, matching 12, and 19.32 for the proposed pair. In w114 the transition is diffuse and the source reading should be checked against the calibration views. Ten of the eleven distances disagree.
-* **Records 76 and 78.** An isolated exchange of whole pairs w017/w173 and w118/w140 preserves the bijection. At points 7, 8 and 13 both filed records say 2, 2 and 11. At 3 and 11 the source readings are 5.88 and 2.12 for 76 versus 0.11 and 6.34 for 78. These resolve the exchange under the investigator's readings.
-
-Across all 29 wrong records, the median count of mismatching rounded distances was ten of eleven. The largest residual was at point 1 in 13 records and at point 3 in seven. These numbers use the original coordinates after scoring. They do not estimate the solver's own point locations or prove what caused its decisions.
-
-[Individual links](gpt-6.3-astra-xhigh/differences.csv) · [Largest discrepancies](gpt-6.3-astra-xhigh/landmark_residuals.csv)
-
-### Sol
-
-GPT-6.1 Sol high reported calibration-guided point transfer, local filters and joint assignment. It recovered **18/90** complete records and 38/180 photos on the correct record. It retained 31 actual pairs, 13 of them on other records. Of the 59 remaining records, two retained one correct photograph, in records 56 and 83. The other 57 combined two individuals from elsewhere.
-
-* **Record 75.** The original specimen 005-M-05 has w089 and w097. Look inside the dark outline at point 1. In w097 the thin line crossing the margin is offset from the meeting of the vein and the margin. Both true junctions have registered x near −398, and their separation is 9.30 for a filed value of 9. Sol joined w066 from record 1 and w098 from record 63. Their junctions differ in both coordinates, giving 71.59. At point 13 near the trailing edge their separation is 46.82 against 13. Ten of eleven measurements disagree.
-* **Record 21.** The true w021/w025 were replaced by w179/w014 from records 15 and 69. The submitted distance of 4.98 at point 3 matches the stored 5, and 19.67 at 13 matches 20. At the lower corner of the polygon, point 12, the submitted distance is 9.48 against a filed 5. The original pair gives 5.36. Nine measurements disagree in total.
-* **Record 76.** Sol filed w140/w118 here, the same pair chosen by Astra in reverse order. At point 3 the two source locations of this submitted pair are almost identical, giving 0.11 against the filed 6. The original w017 and w173 give 5.88. Follow the lower boundary of the patch in w118 above the dark loop.
-
-The median mismatch count was ten of eleven, and the largest residual occurred at point 1 in 25 cases, at point 3 in 15 and at points 12 and 13 in seven each.
-
-[Individual links](gpt-6.1-sol-high/differences.csv) · [Largest discrepancies](gpt-6.1-sol-high/landmark_residuals.csv)
-
-### Common errors and review
-
-The two solvers erred on 28 of the same records. Only two of those received identical unordered pairs from both models. Record 23 received w091/w102 from 58, with 1.21 at landmark 3 against a filed 7. Record 76 received the pair from 78 described above. On the 26 remaining shared errors, the submitted pairs differ.
-
-From the task root run `python authoring/inspect_errors.py /tmp/compare` to see the four registered comparisons, two for each solver. Yellow circles indicate the source readings after registration. The four images in one row share one frame and scale. The [audit subset](examples.json) contains only coordinates needed for these panels. Supply the camera-frame export from [the independent projection check](../README.md) as a second argument to verify those coordinates. The raw photos and the 28 calibration views should also be inspected without overlays. This comparison was prepared with source access after grading. It does not constitute independent human relabeling.
+For earlier versions see the [development history](../README.md#earlier-designs). The two frontier results archived at [29f15dd](https://github.com/junhua-l/vision-last-exam/tree/29f15dd1a29237ac93ece445357c6585387d3455/tasks/bio-wing-asymmetry-001/authoring/blind) use distance-only records.

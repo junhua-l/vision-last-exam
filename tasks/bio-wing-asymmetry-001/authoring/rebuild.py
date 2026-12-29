@@ -1,23 +1,23 @@
 """Recover the source sample and regenerate all photographs, records and labels."""
 
-from pathlib import Path
 import csv
 import hashlib
 import json
 import random
 import sys
 import zipfile
+from pathlib import Path
+
 import cv2
 import numpy as np
 
 cv2.setNumThreads(1)
-OFFSET = np.array([510.0, 100.0])
 
 
 def normalized(p):
     z = p[:, 0] - 1j * p[:, 1]
     z = (z - z[1]) / (z[9] - z[1]) * 480
-    return np.stack([z.real, z.imag], axis=1) + OFFSET
+    return np.stack([z.real, z.imag], axis=1)
 
 
 def render(im, points, file):
@@ -48,8 +48,11 @@ def write(path, data):
 
 
 def record(a, b):
-    xy = normalized(a) - normalized(b)
-    return np.rint(np.linalg.norm(xy, axis=1)).astype(int).tolist()
+    first = normalized(a)
+    second = normalized(b)
+    distances = np.rint(np.linalg.norm(first - second, axis=1))
+    midpoints = 12 * np.rint((first + second) / 24)
+    return distances.astype(int).tolist(), midpoints.astype(int).tolist()
 
 
 def build(source, out):
@@ -79,7 +82,7 @@ def build(source, out):
     random.Random(414719667).shuffle(test)
     random.Random(220969791).shuffle(refs)
     path = out / "environment/assets"
-    for d in [path, out / "tests", out / "authoring", out / "solution"]:
+    for d in [path, out / "tests", out / "authoring"]:
         d.mkdir(parents=True, exist_ok=True)
 
     locations = {}
@@ -101,44 +104,12 @@ def build(source, out):
     with zipfile.ZipFile(archive) as z:
         plot(z.read)
     examples = [locations[s].tolist() for s in refs]
+    records = [record(pts[left], pts[right]) for left, right in test]
+    distances, midpoints = zip(*records)
     write(
-        out / "solution/anchors.json",
-        [(2 * np.rint(locations[s][[1, 9]] / 2)).astype(int).tolist() for s in pool],
+        path / "records.json",
+        {"calibration": examples, "differences": distances, "midpoints": midpoints},
     )
-
-    # No identity or pairing is used when deciding which points to read.
-    sys.dont_write_bytecode = True
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "solution"))
-    import pair
-
-    pair.BASE = path
-    p = np.array([locations[name] for name in pool])
-    ab = 2 * np.rint(p[:, [1, 9]] / 2)
-    examples_aligned, images, ref_points = pair.register(
-        np.asarray(examples), len(pool), ab
-    )
-    layouts = np.stack(
-        [
-            pair.locate(images, examples_aligned, ref_points, size, False)
-            for size in (49, 75, 99)
-        ]
-    )
-    refresh = np.sqrt(layouts.var(axis=0).sum(axis=2)) >= 2
-    readings = []
-    for i, photo in enumerate(p):
-        transform = pair.transform(ab[i])
-        offset = photo @ transform[:, :2].T + transform[:, 2] - ref_points.mean(axis=0)
-        values = (2 * np.rint(offset / 2)).astype(int)
-        readings.append(
-            [
-                [k + 1, *values[k].tolist()]
-                for j, k in enumerate(pair.ACTIVE)
-                if k in pair.FIXED or refresh[i, j]
-            ]
-        )
-    write(out / "solution/readings.json", readings)
-    delta = [record(pts[l], pts[r]) for l, r in test]
-    write(path / "records.json", {"calibration": examples, "differences": delta})
     write(
         out / "authoring/sources.json",
         {"calibration": refs, "pool": pool, "pairs": test},

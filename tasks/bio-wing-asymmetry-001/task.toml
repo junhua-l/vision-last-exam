@@ -3,8 +3,8 @@ artifacts = [{ source = "/workspace/answer.json", destination = "answer.json" }]
 
 [task]
 name = "vle/bio-wing-asymmetry-001"
-version = "0.5.0"
-description = "Register and relink 180 ant forewing photographs to 90 records of unsigned bilateral vein asymmetry."
+version = "0.6.0"
+description = "Register and relink 180 ant forewing photographs to 90 records of mean shape and unsigned bilateral vein asymmetry."
 keywords = ["vle", "vision", "morphometrics", "bilateral-asymmetry", "vein-landmarks", "specimen-curation"]
 
 [metadata]

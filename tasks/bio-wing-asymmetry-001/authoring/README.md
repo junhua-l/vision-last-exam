@@ -1,78 +1,87 @@
-# Reuniting a bilateral collection
+# Restoring the wing register
 
-## Records and sample
+The public-input [reference](../solution/pair.py) recovers **90/90** records. The solver reads the 208 JPEGs and `records.json` in the public workspace. It measures all 2,340 survey landmarks at run time, including the two registration marks on each wing. There is no table of survey readings in the solution. The images, cohort, labels and exact verifier are unchanged from [the distance-only version](https://github.com/junhua-l/vision-last-exam/tree/29f15dd1a29237ac93ece445357c6585387d3455/tasks/bio-wing-asymmetry-001).
 
-[Adam Tofilski's collection](https://doi.org/10.5281/zenodo.23771396) has 699 photographs from 14 black garden ant colonies. Each source filename identifies colony, sex, individual within colony and side. The accompanying CSV records 13 homologous positions per wing. Those positions are also stored in the original image files. The public task uses decoded grey pixels only, resampled and written to fresh JPEGs, so none of the embedded marks survive.
+## What changed and why
 
-Restrict the cohort to complete male pairs. All 14 pairs from colony 001 form the calibration set. All 90 pairs from colonies 002 through 006 form the survey, with 18, 19, 19, 16 and 18 pairs respectively. The choice of consecutive colonies keeps the compressed material small and the sex constant. No solver score or image-based quality screen selected specimens. A survey individual occurs in exactly two files. The two images of an individual and the measurement table are linked by the original identifiers. The grading key comes from these identifiers before any landmark matching.
+Two individuals can have very similar left–right differences even when their vein junctions lie in different places. The revised register retains the original unsigned distances and adds the **mean of each pair of registered positions**. The grid spacing is 12 pixels, one fortieth of the registration length. The two pose points always map to (0, 0) and (480, 0). The other 11 midpoints give coarse shape information shared between the two wings. Neither the displacement directions nor the individual positions are supplied.
 
-Crops preserve tilt and acquisition scale. The midpoint between landmarks 2 and 10 is snapped to a 100-pixel grid only for framing. We retain a 2688 × 1728 window and downsample by two. Calibration points use this camera frame. The recorded differences use a separate frame in which the directed segment from landmark 2 to landmark 10 is horizontal and 480 pixels long. Each comparison keeps the Euclidean distance between the two registered positions, rounded to one pixel only after taking the norm. Exchanging the two photos leaves the entire record unchanged. The evaluator therefore accepts either internal order. The key retains the original left and right labels for provenance. Photograph order and record order are independently shuffled. Ordinary matching of similar wings gives no record index.
+For a diagnostic, give the matcher the true set of specimens with the record order removed. Using fresh visual measurements and distance residuals alone, minimum-cost assignment places 45/90 specimens correctly. There are 119 exchanges of two complete specimens that improve the cost relative to the filed order. Adding the midpoint term places **90/90** correctly. None of the 4,005 exchanges improves the cost. Swapping records 23 and 58 changes cost by −0.48 with distances and +49.55 with both terms. For 76 and 78 the corresponding figures are −1.26 and +33.65. The full solver below starts with all 16,110 possible pairs, with no specimen links supplied.
 
-## Earlier pilots
+### Fresh measurements
 
-The cohort is fixed across these pilots. GPT-6.3 Astra xhigh recovered 90/90 on a prealigned version with two-decimal measurements using traces of the native sampling lattice. We retained camera pose and changed to constant half-resolution scaling. With whole-pixel signed differences, Astra recovered 90/90 and GPT-6.1 Sol high recovered 73/90. With signed axial and absolute transverse displacements on a two-pixel grid, Astra recovered 90/90 and Sol recovered 55/90. These were ordered-pair tasks. A fourth pilot gave unsigned axial and transverse components on a two-pixel grid and ignored pair order. Astra recovered 90/90, Sol recovered 37/90. The present version supplies only the straight-line distance for each point. This is a scalar measure of asymmetry independent of the displacement direction. Only the final evaluation measures performance on these distance records. Its tests, reference and blind results are specific to that convention.
+Before introducing midpoints, a fresh GPT-6.3 Astra xhigh agent received the prompt, survey JPEGs, calibration JPEGs and calibration positions in an offline container. All survey records were withheld. We saved the reader and 2,340 positions before releasing the old distance table. The reader had no survey annotations, names, previous predictions or grading feedback. Its subsequent distance-only submission scored 59/90, retaining 86 intact specimens. This was a separate diagnostic on the earlier task. [The revised trial](blind/README.md) uses a new context and all current public inputs.
 
-## Reproduction
+[measure.py](../solution/measure.py) adapts that reader to the solver. The position array recomputed by [audit.py](audit.py) matches the earlier saved output byte for byte on our setup, with SHA-256 `8055513098e2ef78e7ec64511b9c3277c9e266cd618d1be6fe83fe44982270bb`. The visual reader was fixed before the new register was constructed. The choice of register and matching score was developed on this cohort with source access. No samples were added, removed or swapped. This check assesses one automated reader. There has been no independent human redigitization.
 
-The metadata and attribution are in [NOTICE](../NOTICE). Download the CSV and ZIP from Zenodo to a directory called `raw`. Run from the task root with Python 3.11 or 3.12, NumPy 2.2.6, OpenCV 4.12.0.88, SciPy 1.15.3 and Pillow 11.3.0. The first command verifies the archive and coordinate file against pinned checksums before building in an empty directory. The second script reads the original coordinates independently.
+Against the original camera marks, median error is 2.18 pixels and the 90th percentile is 5.27. Of 2,340 readings, 2,081 lie within five pixels. Median errors for registration points 2 and 10 are 2.47 and 1.74. The diffuse patch at point 3 has median error 5.19 and a 90th percentile of 11.42. The solution combines measurements across anatomy and specimens to tolerate these discrepancies.
 
-```sh
+## Reading the photographs and proving the assignment
+
+1. Build a mean view of the 28 calibration wings. Fit scale, rotation and translation to each survey image. Search local normalized templates at multiple widths with a joint shape prior. At 2 follow the vein to the dark patch. At 10 trace the short branch to 11. The tip, weak crossveins, translucent outlines and trailing-edge notch need separate treatments. Refine in the original image frame.
+2. Apply the stated registration. For every record and possible photo pair compute three residuals per informative landmark, one distance and two midpoint coordinates. Sum `log(1 + (residual / 4)²)` over them. For the midpoint, a 12-pixel rounding interval contributes variance 12, and a nominal two-pixel measurement error contributes 4. The resulting four-pixel scale also limits the effect of outlying distance readings.
+3. Compare the two centered wings at equal centroid size and orientation using all 13 landmarks. For each point use the same logarithmic loss at scale 10 pixels, plus one term for the difference in centroid size divided by mean survey size at scale 0.02. Multiply the sum of these morphology terms by 1.5. These scales are matching parameters. Grading uses exact specimen identities.
+4. Solve a linear program with one variable per record and candidate pair. Each record and photograph has unit capacity and must be used once. Add low-cost alternatives until every omitted variable satisfies the dual bound. On the released inputs the optimum is integral. Its cost is 2085.89995284.
+
+**Uniqueness check.** Charge the 90 selected triples an extra 0.01 each and re-solve for dual prices. For all 1,449,900 triples the price of the row plus the two photo prices is at most the modified cost. Every feasible assignment uses all 270 prices. Any different assignment contains at most 89 charged triples. Subtracting 0.89 from the total price gives a lower bound of 2085.90995284 on its original cost. This strict gap certifies the unique optimum for the specified public-image estimator. The specimen labels are verified separately against the archive.
+
+## Controls
+
+All counts use 90 records. Independent choice permits photo reuse. Greedy choice takes the cheapest remaining triple that uses only free photos and a free row. The joint count enforces all constraints. The audit uses an integer program for controls where the relaxation is fractional.
+
+| Measurements and score | Independent | Greedy | Joint |
+|---|---:|---:|---:|
+| Single template per point, full score | 50 | 58 | 60 |
+| Omit midpoints | 23 | 29 | 47 |
+| Omit distances | 63 | 78 | 86 |
+| Omit pair morphology | 66 | 70 | 80 |
+| Full method | 77 | 76 | 90 |
+
+With the full method, independent choices reuse photographs and cover just 159 distinct photos. The true pair for record 83 ranks 556th locally. Varying the size scale across 0.018, 0.020, 0.022, 0.024 and 0.030 yields 90/90 with joint optimization in each case. Rounding the **fresh** camera readings to one-, two-, three- and four-pixel grids before matching yields 90, 90, 87 and 85. Rounding is only one type of error. The measurement discrepancies above come from actual rereading.
+
+[metadata.py](metadata.py) tries adjacent ranks, matching halves and opposite ranks sorted by filename or JPEG byte length, without decoding any image. It compares forward and reverse orderings using row index, individual coordinates and distances, sums, norms and calibration-scaled geometry. Across 234 combinations per sorting method, each method recovers at most one correctly filed pair. Uniform guessing has probability 1/16,110 per row.
+
+### Five prior review cases
+
+[inspect_cases.py](inspect_cases.py) compares the original proposals in the [previous blind reports](https://github.com/junhua-l/vision-last-exam/tree/29f15dd1a29237ac93ece445357c6585387d3455/tasks/bio-wing-asymmetry-001/authoring/blind) with the source pairs. It shows the landmark contributing the largest midpoint advantage for each comparison. These examples were selected for inspection after evaluation. Every point enters the solver under the same rule across all specimens.
+
+| Record | Prior proposal by | Landmark | Filed midpoint | Fresh midpoint on source pair | Fresh midpoint on earlier proposal |
+|---|---|---:|---|---|---|
+| 23 | Both | 13 | (144, 312) | (148.0, 307.0) | (176.1, 317.5) |
+| 29 | Astra | 1 | (−420, 72) | (−423.1, 73.9) | (−394.7, 69.8) |
+| 75 | Sol | 1 | (−396, 60) | (−398.2, 50.6) | (−428.3, 98.8) |
+| 76 | Both | 1 | (−408, 60) | (−417.2, 55.9) | (−425.6, 75.1) |
+| 77 | Astra | 9 | (336, 48) | (332.6, 47.3) | (317.9, 57.5) |
+
+## Provenance and reproduction
+
+[Adam Tofilski's archive](https://doi.org/10.5281/zenodo.23771396) contains 699 photos from 14 black garden ant colonies. We take all complete male pairs from colony 001 for calibration and colonies 002–006 for the survey (18, 19, 19, 16, 18 specimens). The filenames identify side and individual. The source CSV contains the investigator's landmarks. The two public tables come from those marks. The grading key comes from the filenames. [rebuild.py](rebuild.py) strips embedded annotations by decoding to gray pixels, crops a 2688 × 1728 field around the pose midpoint snapped to 100 native pixels and downsamples by two. It separately shuffles the survey, records and calibration images. See [NOTICE](../NOTICE) for ODbL attribution.
+
+Run from the task root with the [pinned dependencies](../environment/Dockerfile) and Python 3.11. The first block needs only files in this task. It reproduces the certificate, ablations and visual comparisons. Inspect each plain panel before the marked version.
+
+```bash
+set -eu
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 d=$(mktemp -d)
-python authoring/rebuild.py raw "$d"
-python authoring/check.py raw "$d/pixels.json"
-diff -qr environment/assets "$d/environment/assets"
-cmp solution/anchors.json "$d/solution/anchors.json"
-cmp solution/readings.json "$d/solution/readings.json"
-cmp tests/gt.json "$d/tests/gt.json"
-cmp authoring/sources.json "$d/authoring/sources.json"
-python authoring/controls.py
-python authoring/photo_control.py "$d/pixels.json"
-python authoring/sensitivity.py "$d/pixels.json"
+cp -r environment/assets "$d/public"
+VLE_WORKSPACE_DIR="$d/public" bash solution/solve.sh
+VLE_WORKSPACE_DIR="$d/public" VLE_LOG_DIR="$d" bash tests/test.sh
+python authoring/audit.py "$d"
+python authoring/inspect_cases.py "$d"
+python authoring/metadata.py
 ```
 
-The cross-check uses an explicit two-axis projection instead of complex division. It reconstructs all 90 links, checks all 28 calibrations and verifies 208 distinct image hashes. For each difference record it compares all 16,110 possible unordered pairs using the source coordinates. The largest correct residual in the 13-dimensional vector is 1.18809 pixels. The nearest wrong pair across all records is 3.32765 pixels away. These distances check the identities and rounding in the deposited measurements. They do not bound the error of an observer locating a faint vein.
+For the independent source checks, download the original CSV and ZIP into `raw/` in the task root. The rebuild checks the pinned file digests. The second implementation uses a real two-axis projection, verifies all calibrations and both tables, and checks the identities from original filenames.
 
-## A worked visual solution
+```bash
+python authoring/rebuild.py raw "$d/rebuilt"
+diff -qr environment/assets "$d/rebuilt/environment/assets"
+cmp tests/gt.json "$d/rebuilt/tests/gt.json"
+cmp authoring/sources.json "$d/rebuilt/authoring/sources.json"
+python authoring/check.py raw "$d/pixels.json"
+python authoring/audit.py "$d" "$d/pixels.json"
+```
 
-The executable combines a transcript of selected visual readings by the source investigator with runtime measurements from the photographic evidence. It was developed with access to the source. It does not contain a list of specimen identities, sides, record indices or mates. The task requires recovering those links. **The reference does not independently locate every point.** The following two files are outside the blind environment.
+### Earlier designs
 
-* `solution/anchors.json` contains the camera-frame readings for points 2 and 10, rounded to the nearest two displayed pixels. These are used to put each photograph in the measurement frame. The corresponding published distances are zero by construction.
-* `solution/readings.json` records the source readings for a subset of the other landmarks. Each row corresponds to a single photograph and contains triples of landmark number and two offsets. Register the investigator's readings using the two rounded anchors, subtract the mean calibration position for the same landmark and round the two coordinates to a two-pixel grid in registered space. The 981 resulting readings do not include any distances between wings.
-
-The five points 1, 3, 4, 6 and 13 are read explicitly on every photo. These include the distal and trailing margins, the end of the dark patch, the fine branch before 5 and the upper junction near the long vein. For points 5, 7, 8, 9, 11 and 12 the three independent window sizes give candidate readings on every photo. The root mean square displacement about the three estimates' mean determines which additional points to inspect. A spread of at least two registered pixels flags 81 locations across 55 photos. These use the same two-pixel visual transcript. The other 999 locations are measured from the JPEGs in the executable. The selection of readings uses image agreement, with no comparison to the pairing key or model predictions. The choice of estimator was developed on this cohort. No photo or record was removed to fit it.
-
-Run `python authoring/inspect_anchors.py /tmp/wing-pages`. Files named `page_*.jpg` show both pose points next to calibration examples. Files named `readings_*.jpg` reverse the relative coordinates into the public camera frames and show all 981 other readings. Amber rings identify the five fixed readings and turquoise rings identify the extra observations. The optional `pixels.json` output from the cross-check contains all 13 marks for separate visual inspection.
-
-Use the 28 example images to find these junctions. At point 2 the sloping vein from point 5 meets the edge of the dark patch near the upper margin. At point 10 the short vein to 11 leaves the much longer vein running toward the wing base. Follow the departing branch, especially where dirt creates a false dark point. In w080 look just above the dark speck near (601,350), where the thin slanted vein meets the broad grey patch. In w024 the branch toward point 11 leaves the long vein to the right of the apparent darkening near (1062,469).
-
-The two fixed landmarks supply no recorded displacement. The other 11 have distinct roles. Inspect the distal termination at 1, the polygon with vertices 7, 8, 9 and 12, the short cross-vein ending at 11 and the turn in the hind margin at 13. Dirt and air bubbles can resemble a vein junction in a small window, and a wide window can respond to a neighboring structure.
-
-The reference registers the photographs on the two anchors and estimates the six interior landmarks from the calibration photographs at three patch widths. Each measurement uses normalized cross-correlation around the calibration mean with a quadratic penalty on distance. A common bias in the target centre cancels when subtracting one wing from another. For each combination of a record and a candidate pair, the solver computes the norm of the displacement at each landmark. For a scalar distance error d, it accumulates log(1 + d²/(16 + 1/12)). The four-pixel scale limits the influence of a large error at a weak terminal. The small extra variance corresponds to a one-pixel rounding interval. It is a parameter of the estimator. Grading uses exact specimen identities only.
-
-The optimization has one column for each possible triple. Each record must be used once. Each photograph must occur once across all pairs. The reference first solves over low-cost columns and adds alternatives with negative reduced cost. It then computes a price for each record and photograph such that their sum equals the cost of each selected triple and is strictly lower than the cost of every other triple. Every feasible assignment has the same total price. Any change incurs positive excess cost, proving uniqueness under this visual score. This check covers all 1,449,900 triples, including those omitted from the initial optimization. It does not assert that every visual estimator has the same optimum.
-
-For example, record 66 reports a distance of 10 at landmark 7 and 6 at 12. Its independent minimum uses w087 and w090, which belong to records 27 and 48. w080 and w023 are the source pair for 66. Check the left wall of the central cell and its lower vertex. The reference ranks this pair 36th locally. Other records account for the alternatives.
-
-## Ablations and limitations
-
-A separate control in `authoring/photo_control.py` starts with the public photographs and 28 sets of calibration points. It searches for the two pose junctions at several orientations and scales, registers the wings and matches templates for the other 11 points at three widths. The median estimates in the original camera frames are within five pixels of 1,944 out of 2,340 source positions and within ten pixels of 2,241. Point 1 at the tip is the least stable at the 90th percentile, with a 33.75 pixel error. The independent and greedy comparisons each recover 4 of 90 exact pairs, with 95 distinct photos in the independent result. The key and original locations are used only after measurement to report accuracy. This is a simple baseline, without the source measurements. It gives no bound on the accuracy of more sophisticated estimators.
-
-The following controls use the two pose points and 981 additional readings. Each independent minimum uses only one record. The greedy control processes triples in increasing cost order, skipping any used record or photograph. The last column counts how many distinct photographs appear in the independent choices.
-
-| Patch width | Independent exact pairs | Greedy exact pairs | Distinct photos |
-|---|---:|---:|---:|
-| 25 | 48 | 61 | 120 |
-| 49 | 72 | 74 | 154 |
-| 75 | 71 | 79 | 150 |
-| 99 | 60 | 64 | 134 |
-| Mean cost over 49, 75, 99 | 74 | 74 | 156 |
-
-With that same transcript the multiscale LP reaches 90/90 with total cost 162.1649. Its prices certify positive reduced cost for every unused triple. One run gave a minimum of 0.12587. Different valid prices may yield different positive bounds.
-
-Two ablations remove all runtime photo estimates. Filling untranscribed locations with mean calibration positions yields only 13/90 independent minima. Comparing only the transcribed locations common to both candidates gives 38/90. Neither control produced an integral certificate. The independent key comes from the source filenames.
-
-The sensitivity script also repeats image registration and measurement with the source readings snapped to one-, two-, three- and four-pixel grids. It keeps the list of transcribed sites fixed. The independent scores were respectively 79, 74, 56 and 38 out of 90. On the first two grids the assignment recovers all 90 pairs. On the last two grids the relaxation gives no integral certificate. This test measures the effect of re-quantizing the same readings. It does not model arbitrary annotation errors or establish repeatability across independent observers. A reviewer should inspect the calibration and transcribed points before relying on the assignment proof.
-
-Both an answer using consecutive photo numbers and one assigning consecutive numbers to records sorted by displacement norm score 0/90. With uniformly shuffled labels, guessing even one unordered pair succeeds with probability 1/16,110.
-
-[PR 7](https://github.com/vision-last-exam/vision-last-exam/pull/7) traces the vascular network in a leaf. This problem instead tests correspondence of homologous points across real individuals, bilateral differencing and simultaneous reconstruction of the specimen identities. No vein masks or branching graphs are graded.
+The cohort stayed fixed. The first prealigned pilot exposed resampling cues. Astra solved it. The next three used the current camera framing. Signed components, one signed component and two unsigned components gave Astra 90/90 and Sol 73/90, 55/90 and 37/90 respectively. The distance-only version gave Astra 61/90 and Sol 18/90. These trials describe earlier formats. During revision we tested component quantization and coarse mean-shape grids. We kept the earlier distances and chose a uniform 12-pixel grid for all mean positions. The choice was made before the revised blind trial. Subsequent checks retaining only one midpoint axis left a cost-improving exchange for either axis. With both axes but coarser 16- and 20-pixel grids, the joint solution placed 88/90 correctly at each spacing. Those two exploratory controls use a midpoint variance of 4 plus the grid spacing squared divided by 12. The released inputs and solver stayed fixed throughout the trial.

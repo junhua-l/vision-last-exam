@@ -1,13 +1,14 @@
 """Independently verify specimen links, axes and the separation in record space."""
 
 import csv
-import zipfile
-from PIL import Image
-from pathlib import Path
-import json
 import hashlib
+import json
 import sys
+import zipfile
+from pathlib import Path
+
 import numpy as np
+from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
 images = root / "environment/assets"
@@ -24,7 +25,7 @@ with (raw / "Lasius-niger-wings.csv").open() as f:
 def project(p):
     axis = p[9] - p[1]
     matrix = np.array([[axis[0], axis[1]], [axis[1], -axis[0]]]) / np.dot(axis, axis)
-    return (p - p[1]) @ matrix * 480 + np.array([510, 100])
+    return (p - p[1]) @ matrix * 480
 
 
 def specimen(f):
@@ -43,7 +44,11 @@ cohort = {
     and specimen(f) + "-R.dw.png" in pts
 }
 assert {specimen(f) for f in files["pool"]} == cohort
-for (i, j), rec in zip(truth, book["differences"], strict=True):
+for (i, j), rec, midpoints in zip(
+    truth, book["differences"], book["midpoints"], strict=True
+):
+    mean = (pool[i - 1] + pool[j - 1]) / 2
+    assert np.array_equal(12 * np.rint(mean / 12), midpoints)
     a, b = files["pool"][i - 1], files["pool"][j - 1]
     assert (
         a.endswith("-L.dw.png")
@@ -68,10 +73,6 @@ with zipfile.ZipFile(raw / "Lasius-niger-wings.zip") as source:
     pixels = np.stack([locate(source, k) for k in files["pool"]])
     if len(sys.argv) > 2:
         Path(sys.argv[2]).write_text(json.dumps(pixels.tolist()) + "\n")
-    assert np.array_equal(
-        2 * np.rint(pixels[:, [1, 9]] / 2),
-        json.loads((root / "solution/anchors.json").read_text()),
-    )
 assert (
     len({hashlib.sha256(f.read_bytes()).digest() for f in images.glob("*.jpg")}) == 208
 )

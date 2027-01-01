@@ -4,9 +4,11 @@ Which probe tips lie in the same cell process? Recover the complete partition of
 
 ## The volume
 
-The files `/workspace/s00.png` through `/workspace/s40.png` are 41 consecutive, registered electron micrographs. Each shows a different physical section of the same tissue. They are 1024 by 1024 pixels, 8-bit grayscale. The sampling is approximately 6 nm per pixel in the image plane and 30 nm between sections. The brightness and contrast vary across the stack. Near-tangential membranes can look blurred.
+The files `/workspace/s00.png` through `/workspace/s40.png` are 41 registered electron micrographs of the same tissue. Each is a 1024 by 1024 pixel, 8-bit grayscale image. Sampling is approximately 6 nm per pixel in the image plane, with a nominal section spacing of 30 nm. Brightness and contrast vary across the stack. Near-tangential membranes can look blurred.
 
-`/workspace/probes.json` is a list of 252 triples `[x, y, z]`. The probe **ID** is its one-based position in the list. All three **coordinates** are zero-based integers. The origin in each image is its upper left pixel. The column x increases to the right and the row y increases downwards. The section z is the number in the filename. There are 126 probes in section 2 and 126 in section 38. Use the full stack, including the two sections beyond each probe plane.
+**Repeat and gap.** `s03.png` and `s04.png` show the same physical section with slight differences in alignment and intensity. The intervening section between `s02.png` and `s04.png` is missing from the images. Treat `s02.png` to `s04.png` as a step of approximately 60 nm. Use the surrounding images to trace processes across that gap. Keep the original file indices for all coordinates.
+
+`/workspace/probes.json` is a list of 252 triples `[x, y, z]`. The probe **ID** is its one-based position in the list. All three **coordinates** are zero-based integers. The origin in each image is its upper left pixel. The column x increases to the right and the row y increases downwards. The coordinate z is the number in the filename. There are 126 probes in s02 and 126 in s38. Use the full stack, including the two images beyond each probe plane.
 
 ## Connectivity
 

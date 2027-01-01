@@ -14,7 +14,7 @@ The files `/workspace/s00.png` through `/workspace/s40.png` are 41 registered el
 
 Follow the outer cell membrane through the volume. Include intracellular structures such as mitochondria in their enclosing process. Contact between different cells, including at a synapse, does not join them. Some unmarked profiles belong to marked processes, and some belong to processes with no probes at all.
 
-Group two probes together if they lie in a common process connected within this stack, as delineated in an expert reconstruction. Every required connection has a continuous route inside the field of view, including through the intermediate sections. No link requires inferring a continuation outside the volume. The 252 probes belong to exactly 111 groups. Every group has at least one probe in each of the two probe planes. Do not assume a one-to-one matching between the planes.
+Group two probes together if they lie in a common process connected within this stack, as delineated in an expert reconstruction. In that reconstruction, every required connection stays inside the field of view, including across the gap. No link requires inferring a continuation outside the volume. The 252 probes belong to exactly 111 groups. Every group has at least one probe in each of the two probe planes. Do not assume a one-to-one matching between the planes.
 
 ## Submission
 

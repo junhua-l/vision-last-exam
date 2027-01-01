@@ -2,11 +2,52 @@
 
 ## Solvability reason
 
-In s02 and s38 the probes fall inside distinct membrane profiles, whose contours, enclosed organelles and neighboring profiles can be followed across consecutive sections. Reconstruct the membrane envelopes in three dimensions, joining branches through intervening sections and keeping adjacent processes separate where the envelopes touch. Every required connection survives a six-neighbor connectivity test on the expert delineations after removing the boundary and requiring five pixels of in-plane clearance throughout the route. Exactly 111 different expert IDs cover the 252 probes, each represented by just one connected core among those probes, so this partition needs neither an extrapolation beyond the stack nor a judgment about subpixel boundaries.
+The probes in s02 and s38 lie inside distinct profiles. Trace each membrane using its contours, enclosed organelles and neighboring profiles, checking for splits and joins as the section changes. Across the missing view use s01, s02, s04 and s05. In the expert reconstruction, all 111 groups retain an in-volume path with at least five pixels of in-plane clearance when index 3 is omitted and matching cores in s02 and s04 are joined at shared pixel coordinates.
+
+## Repeat and gap
+
+The source images at zero-based indices 33 and 34 (s03 and s04) show the same section with slight differences in alignment and intensity. There is no distinct intermediate view after s02. The task preserves the source file indices and the expert annotations. The check above skips index 3 only for the additional connectivity test. It does not change the key or the reference solution.
+
+Codex inspected crops around all 126 s02 probes using optical-flow suggestions. It recorded the proposed s04 points before comparing them with cached expert contours. Of these points, 123 fell inside the corresponding process. Probe 18 required a wider view. For 147 and 166, reference overlays were needed to confirm the shaft beyond the receding tip near (140, 530) and (670, 817), respectively.
+
+The [probe table](gap-check.tsv) separates the first s04 prediction from a later check using the expert labels. `initial_label_hit` measures only local point placement. The coordinates `shared_x` and `shared_y` identify a pixel shared by the probe's s02 core and a same-process s04 core with a path to s38. These checks used the stored expert annotations for the selected processes.
+
+Compare these fields on s01, s02, s04 and s05 using zero-based (x, y) coordinates.
+
+- **15 and 50.** From 50 at (589, 347), follow the narrow profile upward along the right edge of the pale compartment. Near (602, 239) its upper end overlaps a downward extension of 15 in s04. The lower end shrinks to a short remnant.
+- **76 and 109.** Two profiles near the right edge of s02 form one diagonal profile in s04 and s05. Compare (921, 346) and (997, 485) in the same field.
+- **108 and its neighbor.** Near (201, 621) the small profile moves down and left into a notch in the larger process. Only four pixels overlap after applying the five-pixel clearance criterion. Following the outline across neighboring views matters here.
+
+To reproduce the connectivity check from the source archive, run this from the task directory with the dependencies in [Reproduction](#reproduction). The temporary volume omits index 3, so s38 moves to index 37. The original probe IDs and groups stay fixed.
+
+```sh
+python -B - /path/to/snemi.zip <<'PYTHON'
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from authoring.rebuild import clearance, components, interior, read_volume
+
+images, labels = read_volume(Path(sys.argv[1]))
+labels = np.delete(labels, 3, axis=0)
+depth2 = np.stack([clearance(interior(layer)) for layer in labels])
+cc = components(labels, depth2)
+points = json.loads(Path("environment/assets/probes.json").read_text())
+expected = json.loads(Path("tests/gt.json").read_text())["groups"]
+found = {}
+for i, (x, y, z) in enumerate(points, 1):
+    component = int(cc[z - (z > 3), y, x])
+    assert component != 0
+    found.setdefault(component, []).append(i)
+assert sorted(found.values()) == sorted(expected)
+print(len(found), "groups preserved without s03")
+PYTHON
+```
 
 ## Source and selection
 
-[SNEMI3D](https://doi.org/10.5281/zenodo.7142003) credits Daniel R. Berger with the manual delineations. The original training TIFFs supply both the grayscale EM sections and independently recorded expert IDs. The images are the 41 central sections with zero-based indices 30 through 70. The public PNGs preserve all intensities. The central task is to reconstruct the topology of packed cell processes from successive physical cuts. Motion tracking, static segmentation of the two query planes and one-to-one matching each miss an aspect of this problem.
+[SNEMI3D](https://doi.org/10.5281/zenodo.7142003) credits Daniel R. Berger with the manual delineations. The original training TIFFs supply both the grayscale EM sections and independently recorded expert IDs. The 41 image files correspond to zero-based source indices 30 through 70. The public PNGs preserve all intensities. The central task is to reconstruct the topology of packed cell processes from this registered stack. Motion tracking, static segmentation of the two query planes and one-to-one matching each miss an aspect of this problem.
 
 Remove background, frame pixels and any pixel with a different four-neighbor ID. Use Euclidean distance to the excluded pixels on each section. Retain a core at distances of at least five pixels, about the thickness of one section. Join neighboring core pixels in three dimensions across shared faces only when source IDs agree. On each query plane place one probe at the deepest pixel of each connected core profile reaching nine pixels of clearance, breaking ties in raster order. Retain every component with probes on both planes. Shuffle all probes together and derive the key directly from the source IDs at their locations. No image score, model run or solver error enters selection.
 

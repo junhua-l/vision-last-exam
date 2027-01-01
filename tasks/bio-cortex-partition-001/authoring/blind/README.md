@@ -1,18 +1,26 @@
 # Independent blind evaluations
 
-Each model started in a fresh context. Its only task inputs were the prompt and public assets, checked against the input manifest inside a separate Docker container with no network or host mounts. Both agents had shell, Python, image inspection and up to 90 minutes. Web search was disabled. Each provided a single final submission and received no grading feedback. The host copied and graded each file without edits. Both saved answers reproduced their reports byte for byte on replay.
+The original runs used [the earlier prompt](original-instruction.md). After the repeat and gap were documented, GPT-6.3 Astra xhigh ran once more in a fresh context with the corrected [instruction](../../instruction.md). All runs used the same public images, probe coordinates, answer key and verifier. Each had shell access, Python, image inspection and a 90-minute budget in a separate offline Docker container with no host mounts. Web search was disabled. Each solver submitted a single answer with no grading feedback.
 
-Docker requested two CPUs and 6 GiB per trial. The command wrapper also set two-CPU affinity and a 6 GiB address-space limit per process. The nested Docker runtime did not establish an independent aggregate memory bound. [Run metadata](trials.json) records the first and last command dispatch, the two file manifests, answer digests and software versions in Python, OpenCV, NumPy, SciPy and Pillow order.
+Docker requested two CPUs and 6 GiB. The wrapper set two-CPU affinity and a 6 GiB address-space limit per process. Aggregate memory enforcement was not independently verified.
 
-## Replay both answers
+## Revised prompt
 
-Run in this task directory with the environment dependencies installed.
+Astra submitted a valid partition and scored 0. It recovered 82/111 groups exactly, including 78/97 two-probe groups and 4/14 larger groups. It recovered 147/211 true links, missed 64 and added 63 false links. Of the 31 s38 links verifiable wholly within s04–s40, it recovered 17 and missed 14. Both Astra runs paired 108 with 121 correctly and assigned 50 to 106 in error. They recovered 72 of the same groups exactly. Each recovered ten additional groups that the other missed. There was one run per prompt, so the comparison does not isolate the effect of the prompt change.
+
+See the revised [submission](revised/answer.json), [report](revised/report.json), [run metadata](revised/trial.json) and [per-probe comparison](revised/by-probe.tsv). The original runs are recorded in [trials.json](trials.json) and [by-probe.tsv](by-probe.tsv).
+
+## Replay
+
+Run from the task directory with the environment dependencies installed. The original trials reference [original-inputs.sha256](original-inputs.sha256) and [as-tested.sha256](as-tested.sha256). The latter predates the task rename from `bio-neurite-continuity-001`. The revised run references [inputs.sha256](inputs.sha256) and [grading-at-rerun.sha256](grading-at-rerun.sha256). The current [grading manifest](grading.sha256) differs from the rerun manifest only in the hash of `task.toml`, whose description now counts images. The solvers did not receive that metadata. The replay below checks all three submissions against the current verifier.
 
 ```sh
 set -eu
-sha256sum -c authoring/blind/inputs.sha256
-sha256sum -c authoring/blind/grading.sha256
-for run in authoring/blind/gpt-*; do
+dir=authoring/blind
+sha256sum -c "$dir/inputs.sha256"
+sha256sum -c "$dir/grading.sha256"
+sed 's|  instruction.md$|  authoring/blind/original-instruction.md|' "$dir/original-inputs.sha256" | sha256sum -c -
+for run in "$dir"/gpt-* "$dir/revised"; do
   work=$(mktemp -d)
   cp "$run/answer.json" "$work/"
   VLE_WORKSPACE_DIR="$work" VLE_LOG_DIR="$work" bash tests/test.sh
@@ -20,11 +28,7 @@ for run in authoring/blind/gpt-*; do
 done
 ```
 
-## Protocol and task name
-
-The trial grade manifest referenced by the two entries in `trials.json` is [as-tested.sha256](as-tested.sha256). To avoid a collision with PR #300, the packaging step replaced the internal task name `bio-neurite-continuity-001` with `bio-cortex-partition-001`. This changed one name in `task.toml` only. [grading.sha256](grading.sha256) checks the final package. Neither solver received that metadata. The prompt, images, probes, key, verifier, environment and resource limits are unchanged. Each original answer was replayed against this package.
-
-## Errors on the 111 reconstructed processes
+## Original prompt results
 
 Two IDs form a link if they are in the same group. A ten-probe group contributes 45 links, so the separate count for the 97 two-probe processes tests whether one large group accounts for the failures. The remaining 14 groups include multiple probes on at least one section.
 

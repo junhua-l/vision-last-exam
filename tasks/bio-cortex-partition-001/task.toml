@@ -4,7 +4,7 @@ artifacts = [{ source = "/workspace/answer.json", destination = "answer.json" }]
 [task]
 name = "vle/bio-cortex-partition-001"
 version = "1.0.0"
-description = "Recover the connectivity of 252 probes by tracing branching cell processes through 41 serial sections of mouse cortex."
+description = "Recover the connectivity of 252 probes by tracing branching cell processes through 41 registered images of mouse cortex."
 keywords = ["vle", "vision", "connectomics", "electron-microscopy", "serial-sections", "neurite-tracing"]
 
 [metadata]
